@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090d">
+  <title>your choice</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #09090d;
+      --paper: #fff8df;
+      --muted: #aaa5ad;
+      --pink: #f48e9b;
+      --gold: #f6c66a;
+      --mint: #a7e6bf;
+      --pixel: "Courier New", "Lucida Console", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { width: 100%; min-width: 320px; min-height: 100%; margin: 0; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      overflow: hidden;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--pixel);
+      -webkit-font-smoothing: none;
+      font-smooth: never;
+      image-rendering: pixelated;
+    }
+
+    button { font: inherit; }
+
+    .game {
+      position: relative;
+      display: grid;
+      min-height: 100vh;
+      min-height: 100svh;
+      place-items: center;
+      overflow: hidden;
+      isolation: isolate;
+      background: #09090d;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: clamp(18px, 5vw, 64px);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px);
+      transition: opacity 240ms steps(6, end), transform 240ms steps(6, end), visibility 240ms;
+      pointer-events: none;
+    }
+
+    .screen.active {
+      z-index: 1;
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .menu-screen {
+      background: #09090d;
+    }
+
+    .menu-screen::before, .menu-screen::after {
+      position: absolute;
+      z-index: 0;
+      content: "";
+      width: 4px;
+      height: 4px;
+      background: var(--paper);
+      box-shadow:
+        13vw 9vh #fff8df, 25vw 20vh #888590, 79vw 13vh #fff8df,
+        91vw 34vh #aaa5ad, 17vw 68vh #aaa5ad, 84vw 77vh #fff8df,
+        68vw 90vh #888590, 37vw 83vh #fff8df, 6vw 42vh #888590;
+      animation: twinkle 2.4s steps(2, end) infinite alternate;
+    }
+
+    .menu-screen::after {
+      width: 2px;
+      height: 2px;
+      transform: translate(8px, 11px);
+      box-shadow:
+        36vw 8vh #888590, 59vw 17vh #fff8df, 72vw 31vh #fff8df,
+        9vw 57vh #fff8df, 44vw 73vh #888590, 96vw 62vh #fff8df;
+      animation-delay: -1.2s;
+    }
+
+    @keyframes twinkle { to { opacity: .28; } }
+
+    .menu-content {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 620px);
+      text-align: center;
+      transform: translateY(-2vh);
+    }
+
+    .game-title {
+      margin: 0 0 10px;
+      color: var(--paper);
+      font-size: clamp(12px, 2vw, 16px);
+      font-weight: 400;
+      letter-spacing: .3em;
+      text-transform: uppercase;
+    }
+
+    .title-decoration {
+      display: block;
+      margin: 0 0 clamp(30px, 7vh, 58px);
+      color: #77727d;
+      font-size: 11px;
+      letter-spacing: .38em;
+    }
+
+    .dialogue-box {
+      position: relative;
+      width: 100%;
+      border: 4px solid var(--paper);
+      padding: clamp(22px, 5vw, 38px);
+      background: #101015;
+      box-shadow: 0 0 0 4px var(--ink), 0 0 0 6px #77727d;
+      text-align: left;
+    }
+
+    .menu-intro {
+      margin: 0;
+      font-size: clamp(16px, 3vw, 22px);
+      line-height: 1.8;
+      letter-spacing: .015em;
+    }
+
+    .choice-list {
+      display: grid;
+      gap: 5px;
+      margin-top: clamp(18px, 4vh, 30px);
+    }
+
+    .choice {
+      position: relative;
+      display: block;
+      width: 100%;
+      min-height: 50px;
+      padding: 11px 14px 11px 42px;
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--paper);
+      cursor: pointer;
+      text-align: left;
+      font-size: clamp(14px, 2.7vw, 17px);
+      line-height: 1.5;
+      transition: color 100ms steps(2, end), background 100ms steps(2, end);
+    }
+
+    .choice:hover, .choice.selected {
+      color: var(--gold);
+    }
+
+    .choice:focus-visible, .pixel-button:focus-visible {
+      outline: 2px dashed var(--gold);
+      outline-offset: 4px;
+    }
+
+    .choice-marker {
+      position: absolute;
+      top: 50%;
+      left: 13px;
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 9px solid var(--gold);
+      opacity: 0;
+      transform: translateY(-50%);
+    }
+
+    .selected .choice-marker { opacity: 1; animation: marker-bob 450ms steps(2, end) infinite alternate; }
+
+    @keyframes marker-bob { to { transform: translate(4px, -50%); } }
+
+    .control-hint {
+      margin: 25px 0 0;
+      color: #8e8992;
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .route-screen {
+      grid-template-rows: 1fr auto;
+      gap: 20px;
+      padding: clamp(16px, 4vw, 48px);
+      background: #000;
+      transition: opacity 280ms steps(7, end), transform 280ms steps(7, end), visibility 280ms;
+    }
+
+    .story-copy {
+      width: min(100%, 840px);
+      max-height: 72svh;
+      align-self: center;
+      overflow: auto;
+      color: var(--paper);
+      font-size: clamp(14px, 2vw, 18px);
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    .scene-actions {
+      display: flex;
+      min-height: 40px;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .pixel-button {
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 2px solid #8e8992;
+      background: #101015;
+      color: var(--paper);
+      cursor: pointer;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    .pixel-button:hover { border-color: var(--gold); color: var(--gold); }
+
+    .return-button { color: #c1bbc3; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    @media (max-height: 560px) {
+      .screen { padding-top: 14px; padding-bottom: 14px; }
+      .title-decoration { margin-bottom: 16px; }
+      .menu-content { transform: none; }
+      .control-hint { margin-top: 13px; }
+      .route-screen { grid-template-rows: 1fr auto; gap: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+      .screen { transition-duration: .01ms; }
+    }
+  </style>
+</head>
+<body>
+  <audio id="background-audio" src="./in%20the%20pool.mp3" autoplay loop preload="auto"></audio>
+  <main class="game" aria-label="Your Choice, a tiny pixel-art RPG">
+    <section class="screen menu-screen active" id="menu" aria-labelledby="game-title">
+      <div class="menu-content">
+        <h1 class="game-title" id="game-title">Your Choice</h1>
+        <span class="title-decoration" aria-hidden="true">* &nbsp; a big decision for you &nbsp; *</span>
+        <div class="dialogue-box" aria-label="Opening dialogue and choices">
+          <p class="menu-intro">A certain someone is waiting for you...</p>
+          <div class="choice-list" role="group" aria-label="Choose your path">
+            <button class="choice selected" type="button" data-choice="romance" aria-pressed="true">
+              <span class="choice-marker" aria-hidden="true"></span>Choose him.
+            </button>
+            <button class="choice" type="button" data-choice="chaos" aria-pressed="false">
+              <span class="choice-marker" aria-hidden="true"></span>Choose someone else.
+            </button>
+          </div>
+        </div>
+        <p class="control-hint">↑ ↓ &nbsp; Choose &nbsp; · &nbsp; Enter &nbsp; Confirm</p>
+      </div>
+    </section>
+
+    <section class="screen route-screen" id="romance" aria-label="Text screen" aria-hidden="true">
+      <p class="story-copy"></p>
+      <div class="scene-actions">
+        <button class="pixel-button return-button" type="button" data-menu>↶ &nbsp; Main menu</button>
+      </div>
+    </section>
+
+    <section class="screen route-screen" id="chaos" aria-label="Text screen" aria-hidden="true">
+      <p class="story-copy"></p>
+      <div class="scene-actions">
+        <button class="pixel-button return-button" type="button" data-menu>↶ &nbsp; Main menu</button>
+      </div>
+    </section>
+    <p class="sr-only" id="screen-announcement" aria-live="polite"></p>
+  </main>
+
+  <script>
+    const backgroundAudio = document.getElementById("background-audio");
+
+    function startBackgroundAudio() {
+      backgroundAudio.play().catch(error => {
+        if (error.name !== "NotAllowedError") {
+          console.error("Unable to play the background audio.", error);
+        }
+      });
+    }
+
+    startBackgroundAudio();
+    document.addEventListener("pointerdown", startBackgroundAudio, { once: true });
+    document.addEventListener("keydown", startBackgroundAudio, { once: true });
+
+    const screens = {
+      menu: document.getElementById("menu"),
+      romance: document.getElementById("romance"),
+      chaos: document.getElementById("chaos")
+    };
+    const choices = Array.from(document.querySelectorAll(".choice"));
+    let selectedChoice = 0;
+    const romanceText = [
+     "Zane, I made you the happiest cat a fair amount of times :3 but I also acknowledge I also made you the saddest cat ever a lot a lot a lot of times and I know I made mistakes which hurt you but if you choose me and please hear me out till the end I thought about all the cool things I was gonna say to you like how id never make you feel hurt again, your so strong smart resilient and cute as far as im concerned that makes you amazing and able to be independent, even with all those amazing qualities your still afraid to be alone, your hurting and sad and that idea of that guy who made your stomach get butterflies seems like a thing of the past no one, I know how sweet you really are, and that your the type of person to hold my hand to calm me down when I have nightmares, zane I need your help, please say that youll take my hand, without you id be too depressed to keep on living, zane ill be able to hold your hand today and again tomorrow ill hold it the next day and the day after that, i cant make it 100 years but with the time i have i want to spend it together with you, and even if it cant be forever i can treaudre you with everythings ive got every moment we got so then whayddya say choose me zane, come on instead of fearing a goodbye that might or might now happen live with me a lifetime of tommorows im pretty pathetic and weak so i can be a handful",
+      "ill keep you so occupied yiu wot have time to be sad or lonely choose me zane, we will do things side by side and live with eachother ill engrave eachone of our memories into yoursoul ",
+      "i swear itll be worth it. someday youll look back at all the moments we spent and say Abhay Dhankhar was a guy so memorable even after a eternity i wont forget him take my hand and choose me zane! "
+    ].join(" ");
+    const someoneElseText = "baby i will always support and love you no matter what kiss kiss i hope i can be of asistance regardless of your choice my babi cat!";
+    document.querySelector("#romance .story-copy").textContent = romanceText;
+    document.querySelector("#chaos .story-copy").textContent = someoneElseText;
+
+    function showScreen(name) {
+      Object.entries(screens).forEach(([screenName, screen]) => {
+        const active = screenName === name;
+        screen.classList.toggle("active", active);
+        screen.setAttribute("aria-hidden", String(!active));
+      });
+      document.getElementById("screen-announcement").textContent =
+        name === "menu" ? "Main menu." : "A screen of repeated text.";
+    }
+
+    function choose(index) {
+      selectedChoice = (index + choices.length) % choices.length;
+      choices.forEach((choice, choiceIndex) => {
+        const selected = choiceIndex === selectedChoice;
+        choice.classList.toggle("selected", selected);
+        choice.setAttribute("aria-pressed", String(selected));
+      });
+    }
+
+    function confirmChoice() {
+      showScreen(choices[selectedChoice].dataset.choice);
+    }
+
+    choices.forEach((choice, index) => {
+      choice.addEventListener("mouseenter", () => choose(index));
+      choice.addEventListener("focus", () => choose(index));
+      choice.addEventListener("click", () => {
+        choose(index);
+        confirmChoice();
+      });
+    });
+
+    document.querySelectorAll("[data-menu]").forEach(button => {
+      button.addEventListener("click", () => showScreen("menu"));
+    });
+
+    document.addEventListener("keydown", event => {
+      const screen = document.querySelector(".screen.active");
+      if (screen.id === "menu" && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+        event.preventDefault();
+        choose(selectedChoice + (event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1));
+      } else if (screen.id === "menu" && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        confirmChoice();
+      } else if (screen.id !== "menu" && event.key === "Escape") {
+        showScreen("menu");
+      }
+    });
+  </script>
+</body>
+</html>
